@@ -16,36 +16,28 @@ public class GameView extends BorderPane {
     private final Button btnPause = new Button("Пауза");
 
     public GameView(double width, double height) {
-        double fieldWidth = width - ShootingZone.WIDTH - 150; // 150 под статистику
-        this.gameField = new GameFieldCanvas(fieldWidth, height);
         this.shootingZone = new ShootingZone(height);
         this.statsPanel = new StatsPanel();
+        this.gameField = new GameFieldCanvas(width - ShootingZone.WIDTH, height);
 
         HBox centerBox = new HBox();
         centerBox.getChildren().addAll(shootingZone, gameField);
-        HBox.setHgrow(gameField, Priority.ALWAYS);
 
-        // Привязка размеров Canvas к размерам контейнера
-        gameField.widthProperty().bind(centerBox.widthProperty().subtract(ShootingZone.WIDTH));
-        gameField.heightProperty().bind(centerBox.heightProperty());
+        HBox.setHgrow(gameField, Priority.ALWAYS);
 
         setCenter(centerBox);
         setRight(statsPanel);
 
+
         HBox bottomBox = new HBox(15);
         bottomBox.setStyle("-fx-padding: 15; -fx-alignment: center; -fx-background-color: #eee;");
 
-        // Стилизация кнопок
         String btnStyle = "-fx-font-size: 14px; -fx-padding: 8 15 8 15;";
         btnStart.setStyle(btnStyle);
         btnStop.setStyle(btnStyle);
         btnPause.setStyle(btnStyle);
 
-        // Разделитель для красоты
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        bottomBox.getChildren().addAll(btnStart, btnPause, btnStop, spacer);
+        bottomBox.getChildren().addAll(btnStart, btnPause, btnStop);
         setBottom(bottomBox);
 
         btnStop.setDisable(true);
