@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.layout.*?>
+
+<?import org.example.marksmangame.view.GameFieldCanvas?>
+<BorderPane fx:controller="org.example.marksmangame.controller.GameController"
+            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            prefHeight="600.0" prefWidth="900.0">
+
+    <center>
+        <HBox>
+            <!-- компонент ShootingZone -->
+            <fx:include source="shooting_zone.fxml" fx:id="shootingZone"/>
+
+            <GameFieldCanvas fx:id="gameField" HBox.hgrow="ALWAYS"/>
+        </HBox>
+    </center>
+
+    <right>
+        <!-- компонент PanelStats -->
+        <fx:include source="stats_panel.fxml" fx:id="statsPanel"/>
+    </right>
+
+    <bottom>
+        <HBox spacing="15" style="-fx-padding: 15; -fx-alignment: center; -fx-background-color: #eee;">
+            <Button fx:id="btnStart" text="Начать игру" style="-fx-font-size: 14px; -fx-padding: 8 15 8 15;" onAction="#startGame"/>
+            <Button fx:id="btnPause" text="Пауза" style="-fx-font-size: 14px; -fx-padding: 8 15 8 15;" onAction="#togglePause"/>
+            <Button fx:id="btnStop" text="Остановить" style="-fx-font-size: 14px; -fx-padding: 8 15 8 15;" onAction="#stopGame"/>
+        </HBox>
+    </bottom>
+</BorderPane>

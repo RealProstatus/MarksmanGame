@@ -3,8 +3,8 @@ package org.example.marksmangame.view;
 import javafx.scene.canvas.Canvas;
 
 public class GameFieldCanvas extends Canvas {
-    public GameFieldCanvas(double width, double height) {
-        super(width, height);
+    public GameFieldCanvas() {
+        super(800, 600);
     }
 
     @Override

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.shape.Line?>
+
+<Pane fx:controller="org.example.marksmangame.view.ShootingZoneController" fx:id="rootPane" prefWidth="60" minWidth="60" maxWidth="60" style="-fx-background-color: #fafafa; -fx-border-color: #ccc; -fx-border-width: 0 1 0 0;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" onMouseClicked="#onMouseClicked">
+    <Line startX="60" endX="60" endY="2000" stroke="#cccccc" strokeDashArray="5, 5"/>
+</Pane>

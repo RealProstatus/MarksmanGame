@@ -7,26 +7,32 @@ import javafx.scene.paint.Color;
 import org.example.marksmangame.model.Arrow;
 import org.example.marksmangame.model.GameModel;
 import org.example.marksmangame.model.Target;
-import org.example.marksmangame.view.StatsPanel;
+import org.example.marksmangame.view.GameFieldCanvas;
+import org.example.marksmangame.view.StatsPanelController;
 
 import java.util.List;
 
 public class GameAnimator extends AnimationTimer {
     private final GameModel model;
-    private final Canvas canvas;
-    private final StatsPanel statsPanel;
+    private final GameFieldCanvas canvas;
+    private final StatsPanelController statsController;
     private final GraphicsContext gc;
 
-    public GameAnimator(GameModel model, Canvas canvas, StatsPanel statsPanel) {
+    public GameAnimator(GameModel model, GameFieldCanvas canvas, StatsPanelController statsController) {
         this.model = model;
         this.canvas = canvas;
-        this.statsPanel = statsPanel;
+        this.statsController = statsController;
         this.gc = canvas.getGraphicsContext2D();
     }
 
     @Override
     public void handle(long now) {
-        gc.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        double width = canvas.getWidth();
+        double height = canvas.getHeight();
+
+        gc.setFill(Color.WHITE);
+        gc.fillRect(0, 0, width, height);
+
         drawGuides();
 
         List<Target> targets = model.getTargetsSnapshot();
@@ -36,23 +42,21 @@ public class GameAnimator extends AnimationTimer {
         for (Target t : targets) {
             gc.setFill(Color.RED);
             gc.fillOval(t.getX() - t.getRadius(), t.getY() - t.getRadius(), t.getRadius() * 2, t.getRadius() * 2);
-            // Для наглядности: контур
             gc.setStroke(Color.DARKRED);
             gc.strokeOval(t.getX() - t.getRadius(), t.getY() - t.getRadius(), t.getRadius() * 2, t.getRadius() * 2);
         }
 
         // Рисуем стрелы
-        gc.setFill(Color.BLACK);
+        gc.setFill(Color.PURPLE);
+        gc.setLineWidth(2);
         for (Arrow a : arrows) {
             if (a.isActive()) {
-                // Рисуем стрелу как линию с наконечником
-                gc.setLineWidth(2);
                 gc.strokeLine(a.getX(), a.getY(), a.getX() + a.getWidth(), a.getY());
             }
         }
 
-        // Обновляем статистику
-        statsPanel.updateStats(model.getScore(), model.getShots());
+        // Обновляем статистику через контроллер
+        statsController.updateStats(model.getScore(), model.getShots());
     }
 
     private void drawGuides() {

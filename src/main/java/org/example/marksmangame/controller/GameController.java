@@ -1,36 +1,42 @@
 package org.example.marksmangame.controller;
 
 import javafx.animation.AnimationTimer;
-import javafx.scene.input.MouseEvent;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import org.example.marksmangame.model.Arrow;
 import org.example.marksmangame.model.GameModel;
 import org.example.marksmangame.threads.GameAnimator;
 import org.example.marksmangame.threads.GameLogicThread;
-import org.example.marksmangame.view.GameFieldCanvas;
-import org.example.marksmangame.view.GameView;
-import org.example.marksmangame.view.ShootingZone;
+import org.example.marksmangame.view.*;
 
 public class GameController {
-    private final GameModel model;
-    private final GameView view;
+    @FXML
+    private GameFieldCanvas gameField;
 
+    @FXML
+    private StatsPanelController statsPanelController;
+    @FXML
+    private ShootingZoneController shootingZoneController;
+
+    @FXML
+    private Button btnStart;
+    @FXML
+    private Button btnPause;
+    @FXML
+    private Button btnStop;
+
+    private final GameModel model = new GameModel();
     private GameLogicThread logicThread;
     private AnimationTimer animator;
 
-    public GameController(GameModel model, GameView view) {
-        this.model = model;
-        this.view = view;
-        attachEventHandlers();
+    @FXML
+    public void initialize() {
+        setupButtonStates(false, false, true);
+        shootingZoneController.setOnShotCallback(this::handleShot);
     }
 
-    private void attachEventHandlers() {
-        view.getBtnStart().setOnAction(e -> startGame());
-        view.getBtnStop().setOnAction(e -> stopGame());
-        view.getBtnPause().setOnAction(e -> togglePause());
-        view.getShootingZone().setOnMouseClicked(this::handleShot);
-    }
-
-    private void startGame() {
+    @FXML
+    void startGame() {
         if (logicThread != null) logicThread.stopThread();
         if (animator != null) animator.stop();
 
@@ -38,55 +44,58 @@ public class GameController {
         model.setRunning(true);
         model.setPaused(false);
 
-        view.getStatsPanel().updateStats(0, 0);
-        view.getBtnStart().setDisable(true);
-        view.getBtnStop().setDisable(false);
-        view.getBtnPause().setDisable(false);
+        statsPanelController.updateStats(0, 0);
 
-        GameFieldCanvas canvas = view.getGameField();
+        setupButtonStates(true, true, false);
 
-        view.layout();
-        // Если размеры все еще 0, берем из свойств
-        double width = canvas.getWidth();
-        double height = canvas.getHeight();
+        gameField.getParent().layout();
+        double width = gameField.getWidth();
+        double height = gameField.getHeight();
+
+        // Защита от нулевых размеров
+        if (width <= 0) width = 800;
+        if (height <= 0) height = 600;
 
         logicThread = new GameLogicThread(model, width, height);
         logicThread.start();
 
-        animator = new GameAnimator(model, canvas, view.getStatsPanel());
+        animator = new GameAnimator(model, gameField, statsPanelController);
         animator.start();
     }
 
-    private void stopGame() {
+    @FXML
+    void stopGame() {
         if (logicThread != null) logicThread.stopThread();
         if (animator != null) animator.stop();
 
         model.setRunning(false);
+        gameField.getGraphicsContext2D().clearRect(0, 0, gameField.getWidth(), gameField.getHeight());
 
-        // Очистка экрана
-        view.getGameField().getGraphicsContext2D().clearRect(0, 0,
-                view.getGameField().getWidth(), view.getGameField().getHeight());
+        setupButtonStates(false, false, true);
 
-        view.getBtnStart().setDisable(false);
-        view.getBtnStop().setDisable(true);
-        view.getBtnPause().setDisable(true);
-        view.getBtnPause().setText("Пауза");
+        btnPause.setText("Пауза");
     }
 
-    private void togglePause() {
+    @FXML
+    void togglePause() {
         model.setPaused(!model.isPaused());
-        view.getBtnPause().setText(model.isPaused() ? "Продолжить" : "Пауза");
+        btnPause.setText(model.isPaused() ? "Продолжить" : "Пауза");
     }
 
-    private void handleShot(MouseEvent event) {
+    private void handleShot(double clickY) {
         if (!model.isRunning() || model.isPaused()) return;
 
-        double clickY = event.getY();
-        double startX = ShootingZone.WIDTH;
+        double startX = 60; //  Ширина ShootingZone
         double speed = 12.0;
-        double fieldWidth = view.getGameField().getWidth();
+        double fieldWidth = gameField.getWidth();
 
         Arrow arrow = new Arrow(startX, clickY, speed, fieldWidth);
         model.addArrow(arrow);
+    }
+
+    private void setupButtonStates(boolean isRunning, boolean startDisabled, boolean pauseDisabled) {
+        btnStart.setDisable(startDisabled);
+        btnStop.setDisable(!isRunning); // Stop активен только когда игра идет
+        btnPause.setDisable(pauseDisabled);
     }
 }
