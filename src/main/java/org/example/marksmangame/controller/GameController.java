@@ -3,11 +3,15 @@ package org.example.marksmangame.controller;
 import javafx.animation.AnimationTimer;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import org.example.marksmangame.factory.TargetFactory;
 import org.example.marksmangame.model.Arrow;
+import org.example.marksmangame.model.GameBounds;
 import org.example.marksmangame.model.GameModel;
 import org.example.marksmangame.threads.GameAnimator;
 import org.example.marksmangame.threads.GameLogicThread;
-import org.example.marksmangame.view.*;
+import org.example.marksmangame.view.GameFieldCanvas;
+import org.example.marksmangame.view.ShootingZoneController;
+import org.example.marksmangame.view.StatsPanelController;
 
 public class GameController {
     @FXML
@@ -15,13 +19,16 @@ public class GameController {
 
     @FXML
     private StatsPanelController statsPanelController;
+
     @FXML
     private ShootingZoneController shootingZoneController;
 
     @FXML
     private Button btnStart;
+
     @FXML
     private Button btnPause;
+
     @FXML
     private Button btnStop;
 
@@ -33,69 +40,123 @@ public class GameController {
     public void initialize() {
         setupButtonStates(false, false, true);
         shootingZoneController.setOnShotCallback(this::handleShot);
+        gameField.widthProperty().addListener((obs, oldWidth, newWidth) -> syncFieldSize());
+        gameField.heightProperty().addListener((obs, oldHeight, newHeight) -> syncFieldSize());
+        syncFieldSize();
     }
 
     @FXML
     void startGame() {
-        if (logicThread != null) logicThread.stopThread();
-        if (animator != null) animator.stop();
+        stopLogicThread();
+        stopAnimator();
 
         model.reset();
         model.setRunning(true);
-        model.setPaused(false);
+        syncFieldSize();
+        initializeTargets();
+        startLogicThread();
+        startAnimator();
 
         statsPanelController.updateStats(0, 0);
-
         setupButtonStates(true, true, false);
-
-        gameField.getParent().layout();
-        double width = gameField.getWidth();
-        double height = gameField.getHeight();
-
-        // Защита от нулевых размеров
-        if (width <= 0) width = 800;
-        if (height <= 0) height = 600;
-
-        logicThread = new GameLogicThread(model, width, height);
-        logicThread.start();
-
-        animator = new GameAnimator(model, gameField, statsPanelController);
-        animator.start();
+        btnPause.setText("Пауза");
     }
 
     @FXML
     void stopGame() {
-        if (logicThread != null) logicThread.stopThread();
-        if (animator != null) animator.stop();
+        stopLogicThread();
+        stopAnimator();
 
         model.setRunning(false);
         gameField.getGraphicsContext2D().clearRect(0, 0, gameField.getWidth(), gameField.getHeight());
 
         setupButtonStates(false, false, true);
-
         btnPause.setText("Пауза");
     }
 
     @FXML
     void togglePause() {
-        model.setPaused(!model.isPaused());
-        btnPause.setText(model.isPaused() ? "Продолжить" : "Пауза");
+        if (!model.isRunning()) {
+            return;
+        }
+
+        if (isGameLoopActive()) {
+            stopLogicThread();
+            btnPause.setText("Продолжить");
+            return;
+        }
+
+        startLogicThread();
+        btnPause.setText("Пауза");
     }
 
     private void handleShot(double clickY) {
-        if (!model.isRunning() || model.isPaused()) return;
+        if (!model.isRunning() || !isGameLoopActive()) {
+            return;
+        }
 
-        double startX = 60; //  Ширина ShootingZone
+        double startX = shootingZoneController.getRootPane().getWidth();
+        if (startX <= 0) {
+            startX = 60;
+        }
+
         double speed = 12.0;
-        double fieldWidth = gameField.getWidth();
-
-        Arrow arrow = new Arrow(startX, clickY, speed, fieldWidth);
+        Arrow arrow = new Arrow(startX, clickY, speed);
         model.addArrow(arrow);
     }
 
     private void setupButtonStates(boolean isRunning, boolean startDisabled, boolean pauseDisabled) {
         btnStart.setDisable(startDisabled);
-        btnStop.setDisable(!isRunning); // Stop активен только когда игра идет
+        btnStop.setDisable(!isRunning);
         btnPause.setDisable(pauseDisabled);
+    }
+
+    private void syncFieldSize() {
+        model.setFieldSize(gameField.getWidth(), gameField.getHeight());
+    }
+
+    private void initializeTargets() {
+        GameBounds bounds = model.getFieldBounds();
+        model.addTarget(TargetFactory.createNearTarget(bounds.width(), bounds.height()));
+        model.addTarget(TargetFactory.createFarTarget(bounds.width(), bounds.height()));
+    }
+
+    private void startLogicThread() {
+        logicThread = new GameLogicThread(model);
+        logicThread.start();
+    }
+
+    private void stopLogicThread() {
+        GameLogicThread thread = logicThread;
+        logicThread = null;
+
+        if (thread == null) {
+            return;
+        }
+
+        thread.interrupt();
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private boolean isGameLoopActive() {
+        return logicThread != null && logicThread.isAlive();
+    }
+
+    private void startAnimator() {
+        animator = new GameAnimator(model, gameField, statsPanelController);
+        animator.start();
+    }
+
+    private void stopAnimator() {
+        if (animator == null) {
+            return;
+        }
+
+        animator.stop();
+        animator = null;
     }
 }

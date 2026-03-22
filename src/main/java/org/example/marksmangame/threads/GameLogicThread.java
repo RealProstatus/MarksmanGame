@@ -1,62 +1,60 @@
 package org.example.marksmangame.threads;
 
-import org.example.marksmangame.factory.TargetFactory;
 import org.example.marksmangame.model.Arrow;
 import org.example.marksmangame.model.GameModel;
 import org.example.marksmangame.model.Target;
 
+import java.util.List;
+
 public class GameLogicThread extends Thread {
     private final GameModel model;
-    private volatile boolean running = true;
-    private final double fieldWidth;
-    private final double fieldHeight;
 
-    public GameLogicThread(GameModel model, double fieldWidth, double fieldHeight) {
+    public GameLogicThread(GameModel model) {
         this.model = model;
-        this.fieldWidth = fieldWidth;
-        this.fieldHeight = fieldHeight;
         setDaemon(true);
+        setName("marksman-game-logic");
     }
 
     @Override
     public void run() {
-        initTargets();
-        while (running) {
-            if (!model.isPaused()) {
-                model.updateAll();
-                checkCollisions();
-                model.cleanUpArrows();
+        while (!isInterrupted()) {
+            model.updateAll();
+            checkCollisions();
+            model.cleanUpArrows();
+
+            try {
+                Thread.sleep(16);
+            } catch (InterruptedException e) {
+                interrupt();
+                break;
             }
-            try { Thread.sleep(16); } catch (InterruptedException e) { break; }
         }
     }
 
-    private void initTargets() {
-        model.addTarget(TargetFactory.createNearTarget(fieldWidth * 0.5, fieldHeight));
-        model.addTarget(TargetFactory.createFarTarget(fieldWidth * 0.8, fieldHeight));
-    }
-
     private void checkCollisions() {
-        synchronized (model) {
-            for (Arrow arrow : model.getArrowsSnapshot()) {
-                if (!arrow.isActive()) continue;
+        List<Arrow> arrows = model.getArrowsSnapshot();
+        List<Target> targets = model.getTargetsSnapshot();
 
-                double arrowTipX = arrow.getX() + arrow.getWidth();
-                double arrowY = arrow.getY();
+        for (Arrow arrow : arrows) {
+            if (!arrow.isActive()) {
+                continue;
+            }
 
-                for (Target target : model.getTargetsSnapshot()) {
-                    double dx = arrowTipX - target.getX();
-                    double dy = arrowY - target.getY();
-                    double distance = Math.sqrt(dx * dx + dy * dy);
+            double arrowTipX = arrow.getX() + arrow.getWidth();
+            double arrowY = arrow.getY();
 
-                    if (distance < target.getRadius()) {
-                        model.addScore(target.getPoints());
-                        arrow.setActive(false);
-                    }
+            for (Target target : targets) {
+                double dx = arrowTipX - target.getX();
+                double dy = arrowY - target.getY();
+                double distanceSquared = dx * dx + dy * dy;
+                double radiusSquared = target.getRadius() * target.getRadius();
+
+                if (distanceSquared < radiusSquared) {
+                    model.addScore(target.getPoints());
+                    arrow.setActive(false);
+                    break;
                 }
             }
         }
     }
-
-    public void stopThread() { this.running = false; }
 }

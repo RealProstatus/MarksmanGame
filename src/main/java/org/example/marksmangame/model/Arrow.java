@@ -2,21 +2,22 @@ package org.example.marksmangame.model;
 
 public class Arrow extends GameObject {
     private final double speed;
-    private final double fieldWidth;
-    private boolean active = true;
-    private final double width = 25; // Длина стрелы
+    private volatile boolean active = true;
+    private final double width = 25;
 
-    public Arrow(double startX, double startY, double speed, double fieldWidth) {
+    public Arrow(double startX, double startY, double speed) {
         super(startX, startY);
         this.speed = speed;
-        this.fieldWidth = fieldWidth;
     }
 
     @Override
-    public void update() {
-        if (!active) return;
+    public void update(GameBounds bounds) {
+        if (!active) {
+            return;
+        }
+
         x += speed;
-        if (x > fieldWidth) {
+        if (x > bounds.width()) {
             active = false;
         }
     }
@@ -24,9 +25,11 @@ public class Arrow extends GameObject {
     public boolean isActive() {
         return active;
     }
+
     public void setActive(boolean active) {
         this.active = active;
     }
+
     public double getWidth() {
         return width;
     }

@@ -1,7 +1,6 @@
 package org.example.marksmangame.threads;
 
 import javafx.animation.AnimationTimer;
-import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import org.example.marksmangame.model.Arrow;
@@ -33,37 +32,36 @@ public class GameAnimator extends AnimationTimer {
         gc.setFill(Color.WHITE);
         gc.fillRect(0, 0, width, height);
 
-        drawGuides();
-
         List<Target> targets = model.getTargetsSnapshot();
         List<Arrow> arrows = model.getArrowsSnapshot();
 
-        // Рисуем мишени
-        for (Target t : targets) {
+        drawGuides(targets);
+
+        for (Target target : targets) {
             gc.setFill(Color.RED);
-            gc.fillOval(t.getX() - t.getRadius(), t.getY() - t.getRadius(), t.getRadius() * 2, t.getRadius() * 2);
+            gc.fillOval(target.getX() - target.getRadius(), target.getY() - target.getRadius(),
+                    target.getRadius() * 2, target.getRadius() * 2);
             gc.setStroke(Color.DARKRED);
-            gc.strokeOval(t.getX() - t.getRadius(), t.getY() - t.getRadius(), t.getRadius() * 2, t.getRadius() * 2);
+            gc.strokeOval(target.getX() - target.getRadius(), target.getY() - target.getRadius(),
+                    target.getRadius() * 2, target.getRadius() * 2);
         }
 
-        // Рисуем стрелы
         gc.setFill(Color.PURPLE);
         gc.setLineWidth(2);
-        for (Arrow a : arrows) {
-            if (a.isActive()) {
-                gc.strokeLine(a.getX(), a.getY(), a.getX() + a.getWidth(), a.getY());
+        for (Arrow arrow : arrows) {
+            if (arrow.isActive()) {
+                gc.strokeLine(arrow.getX(), arrow.getY(), arrow.getX() + arrow.getWidth(), arrow.getY());
             }
         }
 
-        // Обновляем статистику через контроллер
         statsController.updateStats(model.getScore(), model.getShots());
     }
 
-    private void drawGuides() {
+    private void drawGuides(List<Target> targets) {
         gc.setStroke(Color.LIGHTGRAY.deriveColor(0, 1, 1, 0.5));
         gc.setLineWidth(1);
-        for (Target t : model.getTargetsSnapshot()) {
-            gc.strokeLine(t.getX(), 0, t.getX(), canvas.getHeight());
+        for (Target target : targets) {
+            gc.strokeLine(target.getX(), 0, target.getX(), canvas.getHeight());
         }
     }
 }

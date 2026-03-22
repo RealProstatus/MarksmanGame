@@ -1,57 +1,118 @@
 package org.example.marksmangame.model;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class GameModel {
-    private final List<Target> targets = new ArrayList<>();
-    private final List<Arrow> arrows = new ArrayList<>();
+    private final ConcurrentLinkedDeque<Target> targets = new ConcurrentLinkedDeque<>();
+    private final ConcurrentLinkedDeque<Arrow> arrows = new ConcurrentLinkedDeque<>();
+    private final AtomicReference<List<Target>> targetsSnapshot = new AtomicReference<>(List.of());
+    private final AtomicReference<List<Arrow>> arrowsSnapshot = new AtomicReference<>(List.of());
 
-    private int score = 0;
-    private int shots = 0;
+    private final AtomicInteger score = new AtomicInteger();
+    private final AtomicInteger shots = new AtomicInteger();
 
-    private volatile boolean isPaused = false;
     private volatile boolean isRunning = false;
+    private volatile GameBounds fieldBounds = GameBounds.of(GameBounds.DEFAULT_WIDTH, GameBounds.DEFAULT_HEIGHT);
 
-    public synchronized int getScore() { return score; }
-    public synchronized int getShots() { return shots; }
-    public boolean isPaused() { return isPaused; }
-    public boolean isRunning() { return isRunning; }
+    public int getScore() {
+        return score.get();
+    }
 
-    public void setPaused(boolean paused) { this.isPaused = paused; }
-    public void setRunning(boolean running) { this.isRunning = running; }
+    public int getShots() {
+        return shots.get();
+    }
 
-    public synchronized void addTarget(Target target) { targets.add(target); }
+    public boolean isRunning() {
+        return isRunning;
+    }
 
-    public synchronized void addArrow(Arrow arrow) {
+    public void setRunning(boolean running) {
+        this.isRunning = running;
+    }
+
+    public GameBounds getFieldBounds() {
+        return fieldBounds;
+    }
+
+    public void setFieldSize(double width, double height) {
+        GameBounds newBounds = GameBounds.of(width, height);
+        fieldBounds = newBounds;
+
+        for (Target target : targetsSnapshot.get()) {
+            target.onFieldResized(newBounds);
+        }
+        for (Arrow arrow : arrowsSnapshot.get()) {
+            arrow.onFieldResized(newBounds);
+        }
+    }
+
+    public void addTarget(Target target) {
+        target.onFieldResized(fieldBounds);
+        targets.add(target);
+        refreshTargetsSnapshot();
+    }
+
+    public void addArrow(Arrow arrow) {
+        arrow.onFieldResized(fieldBounds);
         arrows.add(arrow);
-        shots++;
+        shots.incrementAndGet();
+        refreshArrowsSnapshot();
     }
 
-    public synchronized List<Target> getTargetsSnapshot() {
-        return new ArrayList<>(targets);
-    }
-    public synchronized List<Arrow> getArrowsSnapshot() {
-        return new ArrayList<>(arrows);
+    public List<Target> getTargetsSnapshot() {
+        return targetsSnapshot.get();
     }
 
-    public synchronized void cleanUpArrows() { arrows.removeIf(arrow -> !arrow.isActive()); }
-
-    public synchronized void updateAll() {
-        if (isPaused) return;
-        for (Target t : targets) t.update();
-        for (Arrow a : arrows) a.update();
+    public List<Arrow> getArrowsSnapshot() {
+        return arrowsSnapshot.get();
     }
 
-    public synchronized void addScore(int points) {
-        this.score += points;
+    public void cleanUpArrows() {
+        boolean removed = false;
+
+        for (Arrow arrow : arrowsSnapshot.get()) {
+            if (!arrow.isActive() && arrows.remove(arrow)) {
+                removed = true;
+            }
+        }
+
+        if (removed) {
+            refreshArrowsSnapshot();
+        }
     }
 
-    public synchronized void reset() {
+    public void updateAll() {
+        GameBounds bounds = fieldBounds;
+        for (Target target : targetsSnapshot.get()) {
+            target.update(bounds);
+        }
+        for (Arrow arrow : arrowsSnapshot.get()) {
+            arrow.update(bounds);
+        }
+    }
+
+    public void addScore(int points) {
+        score.addAndGet(points);
+    }
+
+    public void reset() {
         targets.clear();
         arrows.clear();
-        score = 0;
-        shots = 0;
-        isPaused = false;
+        refreshTargetsSnapshot();
+        refreshArrowsSnapshot();
+        score.set(0);
+        shots.set(0);
+        isRunning = false;
+    }
+
+    private void refreshTargetsSnapshot() {
+        targetsSnapshot.set(List.copyOf(targets));
+    }
+
+    private void refreshArrowsSnapshot() {
+        arrowsSnapshot.set(List.copyOf(arrows));
     }
 }
