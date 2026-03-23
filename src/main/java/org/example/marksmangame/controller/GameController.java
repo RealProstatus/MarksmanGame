@@ -1,19 +1,28 @@
 package org.example.marksmangame.controller;
 
-import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import org.example.marksmangame.factory.TargetFactory;
-import org.example.marksmangame.model.Arrow;
+import javafx.scene.control.TextField;
+import org.example.marksmangame.client.BClientModel;
+import org.example.marksmangame.client.ClientGameModel;
+import org.example.marksmangame.client.GameClientConnection;
 import org.example.marksmangame.model.GameBounds;
-import org.example.marksmangame.model.GameModel;
+import org.example.marksmangame.net.protocol.GamePhase;
+import org.example.marksmangame.net.protocol.GameSnapshot;
+import org.example.marksmangame.net.protocol.PlayerState;
+import org.example.marksmangame.net.protocol.Req;
+import org.example.marksmangame.net.protocol.TypeMsg;
+import org.example.marksmangame.observer.IEvent;
+import org.example.marksmangame.server.GameServer;
 import org.example.marksmangame.threads.GameAnimator;
-import org.example.marksmangame.threads.GameLogicThread;
 import org.example.marksmangame.view.GameFieldCanvas;
 import org.example.marksmangame.view.ShootingZoneController;
 import org.example.marksmangame.view.StatsPanelController;
 
-public class GameController {
+import java.io.IOException;
+
+public class GameController implements IEvent {
     @FXML
     private GameFieldCanvas gameField;
 
@@ -24,139 +33,107 @@ public class GameController {
     private ShootingZoneController shootingZoneController;
 
     @FXML
-    private Button btnStart;
+    private TextField playerNameField;
+
+    @FXML
+    private Button btnConnect;
+
+    @FXML
+    private Button btnReady;
 
     @FXML
     private Button btnPause;
 
     @FXML
-    private Button btnStop;
+    private Button btnDisconnect;
 
-    private final GameModel model = new GameModel();
-    private GameLogicThread logicThread;
-    private AnimationTimer animator;
+    private final ClientGameModel model = BClientModel.getModel();
+    private GameAnimator animator;
 
     @FXML
     public void initialize() {
-        setupButtonStates(false, false, true);
+        model.addObserver(this);
         shootingZoneController.setOnShotCallback(this::handleShot);
-        gameField.widthProperty().addListener((obs, oldWidth, newWidth) -> syncFieldSize());
-        gameField.heightProperty().addListener((obs, oldHeight, newHeight) -> syncFieldSize());
-        syncFieldSize();
+
+        animator = new GameAnimator(model, gameField);
+        animator.start();
+
+        refreshUi();
     }
 
     @FXML
-    void startGame() {
-        stopLogicThread();
-        stopAnimator();
-
-        model.reset();
-        model.setRunning(true);
-        syncFieldSize();
-        initializeTargets();
-        startLogicThread();
-        startAnimator();
-
-        statsPanelController.updateStats(0, 0);
-        setupButtonStates(true, true, false);
-        btnPause.setText("Пауза");
-    }
-
-    @FXML
-    void stopGame() {
-        stopLogicThread();
-        stopAnimator();
-
-        model.setRunning(false);
-        gameField.getGraphicsContext2D().clearRect(0, 0, gameField.getWidth(), gameField.getHeight());
-
-        setupButtonStates(false, false, true);
-        btnPause.setText("Пауза");
-    }
-
-    @FXML
-    void togglePause() {
-        if (!model.isRunning()) {
+    void connectToServer() {
+        String playerName = playerNameField.getText() == null ? "" : playerNameField.getText().trim();
+        if (playerName.isEmpty()) {
+            model.setLocalStatusMessage("\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0438\u043c\u044f \u0438\u0433\u0440\u043e\u043a\u0430.");
             return;
         }
 
-        if (isGameLoopActive()) {
-            stopLogicThread();
-            btnPause.setText("Продолжить");
-            return;
+        try {
+            GameClientConnection connection = new GameClientConnection("localhost", GameServer.PORT, model);
+            model.beginConnection(playerName, connection);
+            connection.sendReq(Req.connect(playerName));
+        } catch (IOException e) {
+            model.handleConnectionClosed(e.getMessage());
         }
+    }
 
-        startLogicThread();
-        btnPause.setText("Пауза");
+    @FXML
+    void markReady() {
+        model.sendRequest(new Req(TypeMsg.READY));
+    }
+
+    @FXML
+    void requestPause() {
+        model.sendRequest(new Req(TypeMsg.PAUSE));
+    }
+
+    @FXML
+    void disconnectFromServer() {
+        model.sendRequest(new Req(TypeMsg.DISCONNECT));
+        model.disconnectLocal("\u0412\u044b \u043e\u0442\u043a\u043b\u044e\u0447\u0438\u043b\u0438\u0441\u044c \u043e\u0442 \u0441\u0435\u0440\u0432\u0435\u0440\u0430.");
+    }
+
+    @Override
+    public void event() {
+        Platform.runLater(this::refreshUi);
     }
 
     private void handleShot(double clickY) {
-        if (!model.isRunning() || !isGameLoopActive()) {
+        if (!model.canShoot()) {
             return;
         }
 
-        double startX = shootingZoneController.getRootPane().getWidth();
-        if (startX <= 0) {
-            startX = 60;
+        GameSnapshot snapshot = model.getSnapshot();
+        double logicalHeight = snapshot.getFieldHeight() > 0 ? snapshot.getFieldHeight() : GameBounds.DEFAULT_HEIGHT;
+        double canvasHeight = gameField.getHeight() > 0 ? gameField.getHeight() : logicalHeight;
+        double shotY = clickY * logicalHeight / canvasHeight;
+
+        model.sendRequest(Req.shot(shotY));
+    }
+
+    private void refreshUi() {
+        GameSnapshot snapshot = model.getSnapshot();
+        PlayerState localPlayer = model.getLocalPlayerState();
+
+        playerNameField.setDisable(model.isConnected() || model.isConnectionPending());
+        btnConnect.setDisable(model.isConnected() || model.isConnectionPending());
+        btnDisconnect.setDisable(!model.isConnected() && !model.isConnectionPending());
+        btnPause.setDisable(!model.isConnected() || snapshot.getPhase() != GamePhase.RUNNING);
+        btnReady.setDisable(!isReadyActionAvailable(snapshot, localPlayer));
+
+        statsPanelController.render(snapshot, model.getPlayerName(), model.getResolvedStatusMessage(), model.isConnected());
+    }
+
+    private boolean isReadyActionAvailable(GameSnapshot snapshot, PlayerState localPlayer) {
+        if (!model.isConnected()) {
+            return false;
         }
 
-        double speed = 12.0;
-        Arrow arrow = new Arrow(startX, clickY, speed);
-        model.addArrow(arrow);
-    }
-
-    private void setupButtonStates(boolean isRunning, boolean startDisabled, boolean pauseDisabled) {
-        btnStart.setDisable(startDisabled);
-        btnStop.setDisable(!isRunning);
-        btnPause.setDisable(pauseDisabled);
-    }
-
-    private void syncFieldSize() {
-        model.setFieldSize(gameField.getWidth(), gameField.getHeight());
-    }
-
-    private void initializeTargets() {
-        GameBounds bounds = model.getFieldBounds();
-        model.addTarget(TargetFactory.createNearTarget(bounds.width(), bounds.height()));
-        model.addTarget(TargetFactory.createFarTarget(bounds.width(), bounds.height()));
-    }
-
-    private void startLogicThread() {
-        logicThread = new GameLogicThread(model);
-        logicThread.start();
-    }
-
-    private void stopLogicThread() {
-        GameLogicThread thread = logicThread;
-        logicThread = null;
-
-        if (thread == null) {
-            return;
+        if (snapshot.getPhase() == GamePhase.RUNNING) {
+            return false;
         }
 
-        thread.interrupt();
-        try {
-            thread.join();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    private boolean isGameLoopActive() {
-        return logicThread != null && logicThread.isAlive();
-    }
-
-    private void startAnimator() {
-        animator = new GameAnimator(model, gameField, statsPanelController);
-        animator.start();
-    }
-
-    private void stopAnimator() {
-        if (animator == null) {
-            return;
-        }
-
-        animator.stop();
-        animator = null;
+        return localPlayer == null || !localPlayer.isReady();
     }
 }

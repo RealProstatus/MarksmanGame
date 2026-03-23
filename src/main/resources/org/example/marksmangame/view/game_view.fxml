@@ -1,32 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.layout.*?>
-
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.VBox?>
 <?import org.example.marksmangame.view.GameFieldCanvas?>
+
 <BorderPane fx:controller="org.example.marksmangame.controller.GameController"
             xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
-            prefHeight="600.0" prefWidth="900.0">
+            prefHeight="640.0" prefWidth="1080.0">
+    <top>
+        <HBox spacing="10" style="-fx-padding: 14; -fx-alignment: center-left; -fx-background-color: #eef2f7;">
+            <Label text="&#x0418;&#x043c;&#x044f; &#x0438;&#x0433;&#x0440;&#x043e;&#x043a;&#x0430;:" />
+            <TextField fx:id="playerNameField" promptText="&#x0412;&#x0432;&#x0435;&#x0434;&#x0438;&#x0442;&#x0435; &#x0438;&#x043c;&#x044f;" prefWidth="220.0" />
+            <Button fx:id="btnConnect" text="&#x041f;&#x043e;&#x0434;&#x043a;&#x043b;&#x044e;&#x0447;&#x0438;&#x0442;&#x044c;&#x0441;&#x044f;" onAction="#connectToServer" />
+        </HBox>
+    </top>
 
     <center>
         <HBox>
-            <!-- компонент ShootingZone -->
-            <fx:include source="shooting_zone.fxml" fx:id="shootingZone"/>
-
-            <GameFieldCanvas fx:id="gameField" HBox.hgrow="ALWAYS"/>
+            <fx:include source="shooting_zone.fxml" fx:id="shootingZone" />
+            <GameFieldCanvas fx:id="gameField" HBox.hgrow="ALWAYS" />
         </HBox>
     </center>
 
     <right>
-        <!-- компонент PanelStats -->
-        <fx:include source="stats_panel.fxml" fx:id="statsPanel"/>
+        <fx:include source="stats_panel.fxml" fx:id="statsPanel" />
     </right>
 
     <bottom>
-        <HBox spacing="15" style="-fx-padding: 15; -fx-alignment: center; -fx-background-color: #eee;">
-            <Button fx:id="btnStart" text="Начать игру" style="-fx-font-size: 14px; -fx-padding: 8 15 8 15;" onAction="#startGame"/>
-            <Button fx:id="btnPause" text="Пауза" style="-fx-font-size: 14px; -fx-padding: 8 15 8 15;" onAction="#togglePause"/>
-            <Button fx:id="btnStop" text="Остановить" style="-fx-font-size: 14px; -fx-padding: 8 15 8 15;" onAction="#stopGame"/>
+        <HBox spacing="14" style="-fx-padding: 14; -fx-alignment: center; -fx-background-color: #e5e7eb;">
+            <Button fx:id="btnReady" text="&#x0413;&#x043e;&#x0442;&#x043e;&#x0432;" onAction="#markReady" />
+            <Button fx:id="btnPause" text="&#x041f;&#x0430;&#x0443;&#x0437;&#x0430;" onAction="#requestPause" />
+            <Button fx:id="btnDisconnect" text="&#x041e;&#x0442;&#x043a;&#x043b;&#x044e;&#x0447;&#x0438;&#x0442;&#x044c;&#x0441;&#x044f;" onAction="#disconnectFromServer" />
         </HBox>
     </bottom>
 </BorderPane>

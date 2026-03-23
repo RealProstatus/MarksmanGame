@@ -1,6 +1,7 @@
 package org.example.marksmangame.model;
 
 public class Target extends GameObject {
+    private final String id;
     private final double radius;
     private final double speed;
     private final double horizontalRatio;
@@ -8,8 +9,9 @@ public class Target extends GameObject {
 
     private int direction = 1;
 
-    public Target(double horizontalRatio, double fieldWidth, double y, double radius, double speed, int points) {
+    public Target(String id, double horizontalRatio, double fieldWidth, double y, double radius, double speed, int points) {
         super(fieldWidth * horizontalRatio, y);
+        this.id = id;
         this.radius = radius;
         this.speed = speed;
         this.horizontalRatio = horizontalRatio;
@@ -39,6 +41,10 @@ public class Target extends GameObject {
         double minY = radius;
         double maxY = Math.max(radius, bounds.height() - radius);
         y = Math.max(minY, Math.min(y, maxY));
+    }
+
+    public String getId() {
+        return id;
     }
 
     public double getRadius() {
