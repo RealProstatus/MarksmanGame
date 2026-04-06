@@ -19,19 +19,21 @@ public class GameServer {
     private final Object lifecycleLock = new Object();
     private GameLogicThread logicThread;
 
+    // Server thread sits on accept(); each new socket gets its own wrapper and reader thread
     public void start() {
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
-            System.out.println("\u0421\u0435\u0440\u0432\u0435\u0440 \u0438\u0433\u0440\u044b \u0437\u0430\u043f\u0443\u0449\u0435\u043d \u043d\u0430 \u043f\u043e\u0440\u0442\u0443 " + PORT);
+            System.out.println("Game server started on port " + PORT);
 
             while (true) {
                 Socket socket = serverSocket.accept();
                 new ServerClientConnection(this, socket);
             }
         } catch (IOException e) {
-            throw new RuntimeException("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u0441\u0435\u0440\u0432\u0435\u0440 \u0438\u0433\u0440\u044b", e);
+            throw new RuntimeException("Could not start the game server", e);
         }
     }
 
+    // Tiny dispatcher: decode the command type and send it to the right handler
     public void handleRequest(ServerClientConnection connection, Req request) {
         if (request == null || request.getType() == null) {
             return;
@@ -50,15 +52,16 @@ public class GameServer {
         disconnectClient(connection);
     }
 
+    // Connect validates the name, creates a player, and wires a push callback for snapshots
     private void handleConnect(ServerClientConnection connection, String rawPlayerName) {
         if (connection.getPlayerId() != null) {
-            connection.sendResp(Resp.rejected("\u0418\u0433\u0440\u043e\u043a \u0443\u0436\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d."));
+            connection.sendResp(Resp.rejected("Player is already connected"));
             return;
         }
 
         String playerName = rawPlayerName == null ? "" : rawPlayerName.trim();
         if (playerName.isEmpty()) {
-            connection.sendResp(Resp.rejected("\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0438\u043c\u044f \u0438\u0433\u0440\u043e\u043a\u0430."));
+            connection.sendResp(Resp.rejected("Enter a player name"));
             connection.close();
             return;
         }
@@ -68,13 +71,13 @@ public class GameServer {
 
         synchronized (lifecycleLock) {
             if (model.isFull()) {
-                connection.sendResp(Resp.rejected("\u0421\u0435\u0440\u0432\u0435\u0440 \u0443\u0436\u0435 \u0437\u0430\u043f\u043e\u043b\u043d\u0435\u043d."));
+                connection.sendResp(Resp.rejected("Server is full"));
                 connection.close();
                 return;
             }
 
             if (model.hasPlayerName(playerName)) {
-                connection.sendResp(Resp.rejected("\u0418\u0433\u0440\u043e\u043a \u0441 \u0442\u0430\u043a\u0438\u043c \u0438\u043c\u0435\u043d\u0435\u043c \u0443\u0436\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d."));
+                connection.sendResp(Resp.rejected("A player with that name is already connected"));
                 connection.close();
                 return;
             }
@@ -82,6 +85,7 @@ public class GameServer {
             player = model.addPlayer(playerName);
             connection.setPlayerId(player.getId());
 
+            // Each client gets its own observer that pushes the latest full snapshot down the socket
             observer = () -> connection.sendResp(Resp.accepted(model.getSnapshot()));
             connection.setObserver(observer);
             model.addObserver(observer);
@@ -90,6 +94,7 @@ public class GameServer {
         model.event();
     }
 
+    // Ready either starts a new round or resumes a paused one once everybody is ready
     private void handleReady(ServerClientConnection connection) {
         if (connection.getPlayerId() == null) {
             return;
@@ -119,6 +124,7 @@ public class GameServer {
         model.event();
     }
 
+    // Pause freezes the loop first, then the paused snapshot goes out to everyone
     private void handlePause(ServerClientConnection connection) {
         if (connection.getPlayerId() == null) {
             return;
@@ -137,6 +143,7 @@ public class GameServer {
         }
     }
 
+    // Shots are just commands; the actual arrow is created inside the server model
     private void handleShot(ServerClientConnection connection, Double shotY) {
         if (connection.getPlayerId() == null || shotY == null) {
             return;
@@ -148,6 +155,7 @@ public class GameServer {
         }
     }
 
+    // Disconnect tears down observer wiring, model state, and the socket in one place
     private void disconnectClient(ServerClientConnection connection) {
         synchronized (lifecycleLock) {
             if (connection.isClosed() && connection.getPlayerId() == null) {
@@ -173,12 +181,14 @@ public class GameServer {
         model.event();
     }
 
+    // Round start and resume both boil down to: stop old loop, start a fresh one
     private void restartLogicThread() {
         stopLogicThread();
         logicThread = new GameLogicThread(model);
         logicThread.start();
     }
 
+    // interrupt + join keeps us from accidentally running two loops at once
     private void stopLogicThread() {
         GameLogicThread thread = logicThread;
         logicThread = null;

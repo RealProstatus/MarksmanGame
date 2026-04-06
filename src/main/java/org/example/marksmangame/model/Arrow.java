@@ -15,6 +15,7 @@ public class Arrow extends GameObject {
     }
 
     @Override
+    // Arrows are simple: fly right until they hit something or leave the field
     public void update(GameBounds bounds) {
         if (!active) {
             return;

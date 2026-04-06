@@ -13,9 +13,9 @@ import java.util.List;
 public class ClientGameModel {
     private final List<IEvent> observers = new ArrayList<>();
 
-    private GameSnapshot snapshot = GameSnapshot.empty("\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0438\u043c\u044f \u0438 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u0442\u0435\u0441\u044c \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443.");
+    private GameSnapshot snapshot = GameSnapshot.empty("Enter your name and connect to the server");
     private String playerName = "";
-    private String localStatusMessage = "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0438\u043c\u044f \u0438 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u0442\u0435\u0441\u044c \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443.";
+    private String localStatusMessage = "Enter your name and connect to the server";
     private boolean connected;
     private boolean connectionPending;
     private GameClientConnection connection;
@@ -25,6 +25,7 @@ public class ClientGameModel {
         event();
     }
 
+    // Fan out the latest client-side state to the UI
     public void event() {
         List<IEvent> snapshotObservers;
         synchronized (this) {
@@ -36,16 +37,18 @@ public class ClientGameModel {
         }
     }
 
+    // Keep a local placeholder state while the handshake is still in flight
     public synchronized void beginConnection(String playerName, GameClientConnection connection) {
         this.playerName = playerName;
         this.connection = connection;
         this.connected = false;
         this.connectionPending = true;
-        this.localStatusMessage = "\u041f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435 \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443...";
+        this.localStatusMessage = "Connecting to the server";
         this.snapshot = GameSnapshot.empty(localStatusMessage);
         event();
     }
 
+    // Once a response lands, the server snapshot becomes the source of truth
     public synchronized void applyResponse(Resp response) {
         if (response.isAccepted()) {
             connected = true;
@@ -60,7 +63,7 @@ public class ClientGameModel {
             connected = false;
             connectionPending = false;
             localStatusMessage = response.getErrorMessage() == null
-                    ? "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0438\u0442\u044c\u0441\u044f \u043a \u0441\u0435\u0440\u0432\u0435\u0440\u0443."
+                    ? "Could not connect to the server"
                     : response.getErrorMessage();
             snapshot = GameSnapshot.empty(localStatusMessage);
             if (connection != null) {
@@ -71,6 +74,7 @@ public class ClientGameModel {
         event();
     }
 
+    // If the transport dies, wipe the local connection state and fall back to an empty snapshot
     public synchronized void handleConnectionClosed(String reason) {
         connected = false;
         connectionPending = false;
@@ -85,6 +89,7 @@ public class ClientGameModel {
         event();
     }
 
+    // UI actions go through this tiny gate so we only write to a live socket
     public void sendRequest(Req request) {
         GameClientConnection activeConnection;
         synchronized (this) {
@@ -96,6 +101,7 @@ public class ClientGameModel {
         }
     }
 
+    // Local disconnect updates the UI first, then tears the socket down
     public synchronized void disconnectLocal(String reason) {
         GameClientConnection activeConnection = connection;
         connection = null;
@@ -133,6 +139,7 @@ public class ClientGameModel {
         return localStatusMessage;
     }
 
+    // We resolve the local player from the server roster by name
     public synchronized PlayerState getLocalPlayerState() {
         for (PlayerState player : snapshot.getPlayers()) {
             if (player.getName().equals(playerName)) {
@@ -142,6 +149,7 @@ public class ClientGameModel {
         return null;
     }
 
+    // Client is allowed to shoot only while the server says the match is live
     public synchronized boolean canShoot() {
         return connected && snapshot.getPhase() == GamePhase.RUNNING;
     }

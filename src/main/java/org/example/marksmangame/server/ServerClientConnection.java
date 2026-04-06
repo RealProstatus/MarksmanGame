@@ -22,6 +22,7 @@ public class ServerClientConnection {
     private String playerId;
     private IEvent observer;
 
+    // Every connected client gets its own server-side socket wrapper and reader thread
     public ServerClientConnection(GameServer server, Socket socket) throws IOException {
         this.server = server;
         this.socket = socket;
@@ -32,6 +33,7 @@ public class ServerClientConnection {
         this.readThread.start();
     }
 
+    // Server replies are full snapshots wrapped into a response envelope
     public synchronized void sendResp(Resp response) {
         if (closed) {
             return;
@@ -78,6 +80,7 @@ public class ServerClientConnection {
         this.observer = observer;
     }
 
+    // Reader thread blocks on the socket and forwards parsed requests to the server orchestrator
     private void readLoop() {
         try {
             while (!closed) {

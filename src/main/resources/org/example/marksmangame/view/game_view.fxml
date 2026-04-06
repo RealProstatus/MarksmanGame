@@ -14,9 +14,9 @@
             prefHeight="640.0" prefWidth="1080.0">
     <top>
         <HBox spacing="10" style="-fx-padding: 14; -fx-alignment: center-left; -fx-background-color: #eef2f7;">
-            <Label text="&#x0418;&#x043c;&#x044f; &#x0438;&#x0433;&#x0440;&#x043e;&#x043a;&#x0430;:" />
-            <TextField fx:id="playerNameField" promptText="&#x0412;&#x0432;&#x0435;&#x0434;&#x0438;&#x0442;&#x0435; &#x0438;&#x043c;&#x044f;" prefWidth="220.0" />
-            <Button fx:id="btnConnect" text="&#x041f;&#x043e;&#x0434;&#x043a;&#x043b;&#x044e;&#x0447;&#x0438;&#x0442;&#x044c;&#x0441;&#x044f;" onAction="#connectToServer" />
+            <Label text="Player name:" />
+            <TextField fx:id="playerNameField" promptText="Enter name" prefWidth="220.0" />
+            <Button fx:id="btnConnect" text="Connect" onAction="#connectToServer" />
         </HBox>
     </top>
 
@@ -33,9 +33,9 @@
 
     <bottom>
         <HBox spacing="14" style="-fx-padding: 14; -fx-alignment: center; -fx-background-color: #e5e7eb;">
-            <Button fx:id="btnReady" text="&#x0413;&#x043e;&#x0442;&#x043e;&#x0432;" onAction="#markReady" />
-            <Button fx:id="btnPause" text="&#x041f;&#x0430;&#x0443;&#x0437;&#x0430;" onAction="#requestPause" />
-            <Button fx:id="btnDisconnect" text="&#x041e;&#x0442;&#x043a;&#x043b;&#x044e;&#x0447;&#x0438;&#x0442;&#x044c;&#x0441;&#x044f;" onAction="#disconnectFromServer" />
+            <Button fx:id="btnReady" text="Ready" onAction="#markReady" />
+            <Button fx:id="btnPause" text="Pause" onAction="#requestPause" />
+            <Button fx:id="btnDisconnect" text="Disconnect" onAction="#disconnectFromServer" />
         </HBox>
     </bottom>
 </BorderPane>

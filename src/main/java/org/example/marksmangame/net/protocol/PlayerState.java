@@ -34,40 +34,16 @@ public class PlayerState {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
     public int getScore() {
         return score;
-    }
-
-    public void setScore(int score) {
-        this.score = score;
     }
 
     public int getShots() {
         return shots;
     }
 
-    public void setShots(int shots) {
-        this.shots = shots;
-    }
-
     public boolean isReady() {
         return ready;
-    }
-
-    public void setReady(boolean ready) {
-        this.ready = ready;
-    }
-
-    public boolean isConnected() {
-        return connected;
-    }
-
-    public void setConnected(boolean connected) {
-        this.connected = connected;
     }
 
     public int getColorIndex() {
@@ -76,5 +52,29 @@ public class PlayerState {
 
     public void setColorIndex(int colorIndex) {
         this.colorIndex = colorIndex;
+    }
+
+    public void setConnected(boolean connected) {
+        this.connected = connected;
+    }
+
+    public boolean isConnected() {
+        return connected;
+    }
+
+    public void setReady(boolean ready) {
+        this.ready = ready;
+    }
+
+    public void setShots(int shots) {
+        this.shots = shots;
+    }
+
+    public void setScore(int score) {
+        this.score = score;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 }

@@ -9,10 +9,10 @@
       prefWidth="320.0"
       style="-fx-padding: 16; -fx-background-color: #f8fafc; -fx-border-color: #d9e2ec; -fx-border-width: 0 0 0 1;"
       xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
-    <Label text="&#x0421;&#x043e;&#x0441;&#x0442;&#x043e;&#x044f;&#x043d;&#x0438;&#x0435; &#x043c;&#x0430;&#x0442;&#x0447;&#x0430;" style="-fx-font-size: 18px; -fx-font-weight: bold;" />
-    <Label fx:id="connectionLabel" text="&#x0418;&#x0433;&#x0440;&#x043e;&#x043a; &#x043d;&#x0435; &#x043f;&#x043e;&#x0434;&#x043a;&#x043b;&#x044e;&#x0447;&#x0435;&#x043d;" wrapText="true" />
-    <Label fx:id="statusLabel" text="&#x0412;&#x0432;&#x0435;&#x0434;&#x0438;&#x0442;&#x0435; &#x0438;&#x043c;&#x044f; &#x0438; &#x043f;&#x043e;&#x0434;&#x043a;&#x043b;&#x044e;&#x0447;&#x0438;&#x0442;&#x0435;&#x0441;&#x044c; &#x043a; &#x0441;&#x0435;&#x0440;&#x0432;&#x0435;&#x0440;&#x0443;." wrapText="true" />
-    <Label text="&#x0418;&#x0433;&#x0440;&#x043e;&#x043a;&#x0438;" style="-fx-font-size: 16px; -fx-font-weight: bold;" />
+    <Label text="Match Status" style="-fx-font-size: 18px; -fx-font-weight: bold;" />
+    <Label fx:id="connectionLabel" text="Player not connected" wrapText="true" />
+    <Label fx:id="statusLabel" text="Enter your name and connect to the server" wrapText="true" />
+    <Label text="Players" style="-fx-font-size: 16px; -fx-font-weight: bold;" />
     <ScrollPane fitToWidth="true" prefHeight="520.0" style="-fx-background-color: transparent;">
         <content>
             <VBox fx:id="playersBox" spacing="8" style="-fx-padding: 4;" />

@@ -19,6 +19,7 @@ public class GameClientConnection {
     private final Thread readThread;
     private volatile boolean closed;
 
+    // One dedicated reader thread keeps the socket draining while the FX thread stays free
     public GameClientConnection(String host, int port, ClientGameModel model) throws IOException {
         this.model = model;
         this.socket = new Socket(host, port);
@@ -29,6 +30,7 @@ public class GameClientConnection {
         this.readThread.start();
     }
 
+    // All outbound client commands end up here as JSON over the same TCP socket
     public synchronized void sendReq(Req request) {
         if (closed) {
             return;
@@ -39,7 +41,7 @@ public class GameClientConnection {
             outputStream.flush();
         } catch (IOException e) {
             close();
-            model.handleConnectionClosed("\u0421\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u0435 \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c \u043f\u043e\u0442\u0435\u0440\u044f\u043d\u043e.");
+            model.handleConnectionClosed("Connection to the server was lost");
         }
     }
 
@@ -55,6 +57,7 @@ public class GameClientConnection {
         }
     }
 
+    // Reader thread just keeps pulling full responses and handing them to the client model
     private void readLoop() {
         try {
             while (!closed) {
@@ -63,11 +66,11 @@ public class GameClientConnection {
             }
         } catch (SocketException ignored) {
             if (!closed) {
-                model.handleConnectionClosed("\u0421\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u0435 \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c \u043f\u043e\u0442\u0435\u0440\u044f\u043d\u043e.");
+                model.handleConnectionClosed("Connection to the server was lost");
             }
         } catch (IOException e) {
             if (!closed) {
-                model.handleConnectionClosed("\u0421\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u0435 \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u043c \u043f\u043e\u0442\u0435\u0440\u044f\u043d\u043e.");
+                model.handleConnectionClosed("Connection to the server was lost");
             }
         } finally {
             close();

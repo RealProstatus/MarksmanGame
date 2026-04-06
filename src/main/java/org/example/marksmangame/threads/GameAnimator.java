@@ -35,6 +35,7 @@ public class GameAnimator extends AnimationTimer {
     }
 
     @Override
+    // Renderer never simulates anything; it just paints the latest server snapshot
     public void handle(long now) {
         GameSnapshot snapshot = model.getSnapshot();
         double canvasWidth = canvas.getWidth();
@@ -52,6 +53,7 @@ public class GameAnimator extends AnimationTimer {
         drawOverlay(snapshot, canvasWidth, canvasHeight);
     }
 
+    // Targets are drawn from logical coordinates, scaled to the current canvas size
     private void drawTargets(GameSnapshot snapshot, double scaleX, double scaleY, double canvasHeight) {
         graphicsContext.setStroke(Color.LIGHTGRAY.deriveColor(0, 1, 1, 0.6));
         graphicsContext.setLineWidth(1);
@@ -70,6 +72,7 @@ public class GameAnimator extends AnimationTimer {
         }
     }
 
+    // Arrow colors are deterministic so every client sees the same player coloring
     private void drawArrows(GameSnapshot snapshot, double scaleX, double scaleY) {
         Map<String, Color> arrowColors = new HashMap<>();
         for (PlayerState player : snapshot.getPlayers()) {
@@ -89,6 +92,7 @@ public class GameAnimator extends AnimationTimer {
         }
     }
 
+    // Overlay text makes non-running phases obvious without mutating the scene graph
     private void drawOverlay(GameSnapshot snapshot, double canvasWidth, double canvasHeight) {
         if (snapshot.getPhase() == GamePhase.RUNNING) {
             return;
@@ -102,11 +106,11 @@ public class GameAnimator extends AnimationTimer {
         graphicsContext.setFont(Font.font("Arial", 26));
 
         String headline = switch (snapshot.getPhase()) {
-            case PAUSED -> "\u041f\u0430\u0443\u0437\u0430";
+            case PAUSED -> "Paused";
             case FINISHED -> snapshot.getWinnerName() == null
-                    ? "\u0418\u0433\u0440\u0430 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0430"
-                    : "\u041f\u043e\u0431\u0435\u0434\u0438\u0442\u0435\u043b\u044c: " + snapshot.getWinnerName();
-            case LOBBY -> "\u041b\u043e\u0431\u0431\u0438";
+                    ? "Match finished"
+                    : "Winner: " + snapshot.getWinnerName();
+            case LOBBY -> "Lobby";
             default -> "";
         };
 

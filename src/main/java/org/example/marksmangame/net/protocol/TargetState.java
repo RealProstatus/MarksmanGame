@@ -30,16 +30,8 @@ public class TargetState {
         return x;
     }
 
-    public void setX(double x) {
-        this.x = x;
-    }
-
     public double getY() {
         return y;
-    }
-
-    public void setY(double y) {
-        this.y = y;
     }
 
     public double getRadius() {
@@ -56,5 +48,13 @@ public class TargetState {
 
     public void setPoints(int points) {
         this.points = points;
+    }
+
+    public void setY(double y) {
+        this.y = y;
+    }
+
+    public void setX(double x) {
+        this.x = x;
     }
 }

@@ -16,15 +16,16 @@ public class StatsPanelController {
     @FXML
     private VBox playersBox;
 
+    // Rebuild the whole side panel from the latest snapshot; it is cheap and keeps the code simple
     public void render(GameSnapshot snapshot, String localPlayerName, String statusMessage, boolean connected) {
         connectionLabel.setText(connected
-                ? "\u0418\u0433\u0440\u043e\u043a: " + localPlayerName
-                : "\u0418\u0433\u0440\u043e\u043a \u043d\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d");
+                ? "Player: " + localPlayerName
+                : "Player not connected");
         statusLabel.setText(statusMessage == null ? "" : statusMessage);
 
         playersBox.getChildren().clear();
         if (snapshot.getPlayers().isEmpty()) {
-            playersBox.getChildren().add(new Label("\u041f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044b\u0445 \u0438\u0433\u0440\u043e\u043a\u043e\u0432 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442."));
+            playersBox.getChildren().add(new Label("No connected players yet"));
             return;
         }
 
@@ -39,11 +40,12 @@ public class StatsPanelController {
         }
     }
 
+    // Keep the player row compact but still show the bits the lab asks for
     private String formatPlayer(PlayerState player, String localPlayerName) {
-        String prefix = player.getName().equals(localPlayerName) ? "\u0412\u044b" : player.getName();
-        String readiness = player.isReady() ? "\u0433\u043e\u0442\u043e\u0432" : "\u0436\u0434\u0435\u0442";
-        return prefix + " | \u043e\u0447\u043a\u0438: " + player.getScore()
-                + " | \u0432\u044b\u0441\u0442\u0440\u0435\u043b\u044b: " + player.getShots()
+        String prefix = player.getName().equals(localPlayerName) ? "You" : player.getName();
+        String readiness = player.isReady() ? "ready" : "waiting";
+        return prefix + " | score: " + player.getScore()
+                + " | shots: " + player.getShots()
                 + " | " + readiness;
     }
 }

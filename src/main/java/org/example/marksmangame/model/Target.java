@@ -19,6 +19,7 @@ public class Target extends GameObject {
     }
 
     @Override
+    // Targets stay on their lane and just bounce top to bottom forever
     public void update(GameBounds bounds) {
         x = bounds.width() * horizontalRatio;
         y += speed * direction;
@@ -36,6 +37,7 @@ public class Target extends GameObject {
     }
 
     @Override
+    // Resize only changes the lane position and clamps Y back into the field
     public void onFieldResized(GameBounds bounds) {
         x = bounds.width() * horizontalRatio;
         double minY = radius;

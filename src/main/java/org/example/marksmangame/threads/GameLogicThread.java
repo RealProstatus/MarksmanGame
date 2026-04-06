@@ -5,6 +5,7 @@ import org.example.marksmangame.model.GameModel;
 public class GameLogicThread extends Thread {
     private final GameModel model;
 
+    // This thread is the whole server-side heartbeat of the match
     public GameLogicThread(GameModel model) {
         this.model = model;
         setDaemon(true);
@@ -12,6 +13,7 @@ public class GameLogicThread extends Thread {
     }
 
     @Override
+    // Tick world state, broadcast a snapshot, sleep a bit, repeat until the round stops
     public void run() {
         while (!isInterrupted()) {
             boolean keepRunning = model.advanceFrame();

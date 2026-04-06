@@ -27,7 +27,7 @@ public class GameModel {
 
     private GamePhase phase = GamePhase.LOBBY;
     private String winnerName;
-    private String statusMessage = "\u041e\u0436\u0438\u0434\u0430\u043d\u0438\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u0438\u0433\u0440\u043e\u043a\u043e\u0432.";
+    private String statusMessage = "Waiting for players to connect";
     private long playerSequence = 1;
     private long arrowSequence = 1;
 
@@ -39,6 +39,7 @@ public class GameModel {
         observers.remove(observer);
     }
 
+    // Push a fresh snapshot to every subscriber: clients, panels, whoever is listening
     public void event() {
         List<IEvent> snapshotObservers;
         synchronized (this) {
@@ -63,6 +64,7 @@ public class GameModel {
         return false;
     }
 
+    // Server owns player creation so ids, names, and colors stay consistent for everyone
     public synchronized PlayerSession addPlayer(String playerName) {
         PlayerSession player = new PlayerSession("player-" + playerSequence++, playerName, nextColorIndex());
         players.put(player.getId(), player);
@@ -78,17 +80,18 @@ public class GameModel {
             targets.clear();
             winnerName = null;
             phase = GamePhase.LOBBY;
-            statusMessage = "\u041e\u0436\u0438\u0434\u0430\u043d\u0438\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u0438\u0433\u0440\u043e\u043a\u043e\u0432.";
+            statusMessage = "Waiting for players to connect";
             return;
         }
 
         if (phase != GamePhase.LOBBY) {
-            abortCurrentRound("\u0418\u0433\u0440\u043e\u043a \u043e\u0442\u043a\u043b\u044e\u0447\u0438\u043b\u0441\u044f. \u041e\u0436\u0438\u0434\u0430\u043d\u0438\u0435 \u043d\u043e\u0432\u043e\u0439 \u0433\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u0438.");
+            abortCurrentRound("A player disconnected - waiting for everyone to get ready again");
         } else {
             updateWaitingStatus();
         }
     }
 
+    // Ready flags only matter while we are not simulating a live round
     public synchronized void markPlayerReady(String playerId) {
         PlayerSession player = players.get(playerId);
         if (player == null || phase == GamePhase.RUNNING) {
@@ -103,6 +106,7 @@ public class GameModel {
         return !players.isEmpty() && players.values().stream().allMatch(PlayerSession::isReady);
     }
 
+    // New round means clean scores, fresh targets, and no leftover arrows
     public synchronized void startNewRound() {
         resetAllStats();
         arrows.clear();
@@ -110,14 +114,16 @@ public class GameModel {
         initializeTargets();
         winnerName = null;
         phase = GamePhase.RUNNING;
-        statusMessage = "\u0418\u0433\u0440\u0430 \u043d\u0430\u0447\u0430\u043b\u0430\u0441\u044c.";
+        statusMessage = "Match started";
     }
 
+    // Resume keeps the world as-is; it only restarts ticking
     public synchronized void resumeRound() {
         phase = GamePhase.RUNNING;
-        statusMessage = "\u0418\u0433\u0440\u0430 \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0435\u043d\u0430.";
+        statusMessage = "Match resumed";
     }
 
+    // Pause is cooperative: one player asks, server freezes the world for everyone
     public synchronized boolean requestPause(String playerId) {
         if (phase != GamePhase.RUNNING) {
             return false;
@@ -134,6 +140,7 @@ public class GameModel {
         return true;
     }
 
+    // Every shot is created on the server so clients cannot invent local game state
     public synchronized boolean addArrowForPlayer(String playerId, double shotY) {
         if (phase != GamePhase.RUNNING) {
             return false;
@@ -150,6 +157,7 @@ public class GameModel {
         return true;
     }
 
+    // This is the main server tick: move everything, resolve hits, drop dead arrows
     public synchronized boolean advanceFrame() {
         if (phase != GamePhase.RUNNING) {
             return false;
@@ -166,7 +174,7 @@ public class GameModel {
         arrows.removeIf(arrow -> !arrow.isActive());
 
         if (phase == GamePhase.RUNNING) {
-            statusMessage = "\u0418\u0433\u0440\u0430 \u0438\u0434\u0435\u0442.";
+            statusMessage = "Match in progress";
             return true;
         }
 
@@ -177,6 +185,7 @@ public class GameModel {
         return phase;
     }
 
+    // Snapshots are the only thing clients ever see, so flatten the whole world here
     public synchronized GameSnapshot getSnapshot() {
         List<PlayerState> playerStates = new ArrayList<>();
         for (PlayerSession player : players.values()) {
@@ -228,6 +237,7 @@ public class GameModel {
         );
     }
 
+    // We score on the arrow tip only, and the first player to 6 ends the round on the spot
     private void checkCollisions() {
         for (Arrow arrow : arrows) {
             if (!arrow.isActive()) {
@@ -258,14 +268,15 @@ public class GameModel {
         }
     }
 
+    // End-of-round state sticks around so clients can show the winner and queue the next match
     private void finishRound(PlayerSession winner) {
         phase = GamePhase.FINISHED;
         winnerName = winner.getName();
         resetReadyFlags();
-        statusMessage = "\u041f\u043e\u0431\u0435\u0434\u0438\u0442\u0435\u043b\u044c: " + winnerName
-                + ". \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u0413\u043e\u0442\u043e\u0432\u00bb \u0434\u043b\u044f \u043d\u043e\u0432\u043e\u0439 \u0438\u0433\u0440\u044b.";
+        statusMessage = "Winner: " + winnerName + " Press Ready to start a new match";
     }
 
+    // If somebody drops mid-game, the safest move is to reset back to the lobby
     private void abortCurrentRound(String message) {
         arrows.clear();
         targets.clear();
@@ -276,6 +287,7 @@ public class GameModel {
         statusMessage = message;
     }
 
+    // Target creation is centralized so the lab rules stay in one place
     private void initializeTargets() {
         targets.add(TargetFactory.createNearTarget(fieldBounds.width(), fieldBounds.height()));
         targets.add(TargetFactory.createFarTarget(fieldBounds.width(), fieldBounds.height()));
@@ -310,9 +322,10 @@ public class GameModel {
         return players.size() % MAX_PLAYERS;
     }
 
+    // Build a plain-English status line from the current phase and ready count
     private void updateWaitingStatus() {
         if (players.isEmpty()) {
-            statusMessage = "\u041e\u0436\u0438\u0434\u0430\u043d\u0438\u0435 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u0438\u0433\u0440\u043e\u043a\u043e\u0432.";
+            statusMessage = "Waiting for players to connect";
             return;
         }
 
@@ -323,17 +336,14 @@ public class GameModel {
             }
         }
 
-        String progress = "\u0413\u043e\u0442\u043e\u0432\u044b " + readyCount + " \u0438\u0437 " + players.size() + " \u0438\u0433\u0440\u043e\u043a\u043e\u0432.";
+        String progress = "Ready: " + readyCount + " / " + players.size() + " players";
 
         if (phase == GamePhase.PAUSED) {
-            statusMessage = "\u041f\u0430\u0443\u0437\u0430. " + progress
-                    + " \u0414\u043b\u044f \u043f\u0440\u043e\u0434\u043e\u043b\u0436\u0435\u043d\u0438\u044f \u0432\u0441\u0435\u043c \u043d\u0443\u0436\u043d\u043e \u043d\u0430\u0436\u0430\u0442\u044c \u00ab\u0413\u043e\u0442\u043e\u0432\u00bb.";
+            statusMessage = "Paused - " + progress + " Everyone needs to press Ready to continue";
         } else if (phase == GamePhase.FINISHED && winnerName != null) {
-            statusMessage = "\u041f\u043e\u0431\u0435\u0434\u0438\u0442\u0435\u043b\u044c: " + winnerName
-                    + ". " + progress
-                    + " \u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u00ab\u0413\u043e\u0442\u043e\u0432\u00bb \u0434\u043b\u044f \u043d\u043e\u0432\u043e\u0439 \u0438\u0433\u0440\u044b.";
+            statusMessage = "Winner: " + winnerName + " " + progress + " Press Ready to start a new match";
         } else {
-            statusMessage = progress + " \u041e\u0436\u0438\u0434\u0430\u043d\u0438\u0435 \u0441\u0442\u0430\u0440\u0442\u0430.";
+            statusMessage = progress + " Waiting to start";
         }
     }
 }

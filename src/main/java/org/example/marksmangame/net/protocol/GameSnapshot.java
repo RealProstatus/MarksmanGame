@@ -38,6 +38,7 @@ public class GameSnapshot {
         this.fieldHeight = fieldHeight;
     }
 
+    // Used to create lobby
     public static GameSnapshot empty(String statusMessage) {
         return new GameSnapshot(
                 GamePhase.LOBBY,
@@ -55,60 +56,60 @@ public class GameSnapshot {
         return phase;
     }
 
-    public void setPhase(GamePhase phase) {
-        this.phase = phase;
-    }
-
     public List<PlayerState> getPlayers() {
         return players;
-    }
-
-    public void setPlayers(List<PlayerState> players) {
-        this.players = players == null ? new ArrayList<>() : players;
     }
 
     public List<TargetState> getTargets() {
         return targets;
     }
 
-    public void setTargets(List<TargetState> targets) {
-        this.targets = targets == null ? new ArrayList<>() : targets;
-    }
-
     public List<ArrowState> getArrows() {
         return arrows;
-    }
-
-    public void setArrows(List<ArrowState> arrows) {
-        this.arrows = arrows == null ? new ArrayList<>() : arrows;
     }
 
     public String getWinnerName() {
         return winnerName;
     }
 
-    public void setWinnerName(String winnerName) {
-        this.winnerName = winnerName;
-    }
-
     public String getStatusMessage() {
         return statusMessage;
-    }
-
-    public void setStatusMessage(String statusMessage) {
-        this.statusMessage = statusMessage;
     }
 
     public double getFieldWidth() {
         return fieldWidth;
     }
 
-    public void setFieldWidth(double fieldWidth) {
-        this.fieldWidth = fieldWidth;
-    }
-
     public double getFieldHeight() {
         return fieldHeight;
+    }
+
+    public void setPhase(GamePhase phase) {
+        this.phase = phase;
+    }
+
+    public void setPlayers(List<PlayerState> players) {
+        this.players = players == null ? new ArrayList<>() : players;
+    }
+
+    public void setTargets(List<TargetState> targets) {
+        this.targets = targets == null ? new ArrayList<>() : targets;
+    }
+
+    public void setArrows(List<ArrowState> arrows) {
+        this.arrows = arrows == null ? new ArrayList<>() : arrows;
+    }
+
+    public void setWinnerName(String winnerName) {
+        this.winnerName = winnerName;
+    }
+
+    public void setStatusMessage(String statusMessage) {
+        this.statusMessage = statusMessage;
+    }
+
+    public void setFieldWidth(double fieldWidth) {
+        this.fieldWidth = fieldWidth;
     }
 
     public void setFieldHeight(double fieldHeight) {

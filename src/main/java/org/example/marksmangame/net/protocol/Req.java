@@ -8,15 +8,18 @@ public class Req {
     public Req() {
     }
 
+    // No data commands: ready, pause, disconnect
     public Req(TypeMsg type) {
         this.type = type;
     }
 
+    // Connect message
     public Req(TypeMsg type, String playerName) {
         this.type = type;
         this.playerName = playerName;
     }
 
+    // Shot message
     public Req(TypeMsg type, Double shotY) {
         this.type = type;
         this.shotY = shotY;
@@ -34,20 +37,20 @@ public class Req {
         return type;
     }
 
-    public void setType(TypeMsg type) {
-        this.type = type;
-    }
-
     public String getPlayerName() {
         return playerName;
     }
 
-    public void setPlayerName(String playerName) {
-        this.playerName = playerName;
-    }
-
     public Double getShotY() {
         return shotY;
+    }
+
+    public void setType(TypeMsg type) {
+        this.type = type;
+    }
+
+    public void setPlayerName(String playerName) {
+        this.playerName = playerName;
     }
 
     public void setShotY(Double shotY) {

@@ -26,20 +26,20 @@ public class Resp {
         return accepted;
     }
 
-    public void setAccepted(boolean accepted) {
-        this.accepted = accepted;
-    }
-
     public String getErrorMessage() {
         return errorMessage;
     }
 
-    public void setErrorMessage(String errorMessage) {
-        this.errorMessage = errorMessage;
-    }
-
     public GameSnapshot getSnapshot() {
         return snapshot;
+    }
+
+    public void setAccepted(boolean accepted) {
+        this.accepted = accepted;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
     }
 
     public void setSnapshot(GameSnapshot snapshot) {

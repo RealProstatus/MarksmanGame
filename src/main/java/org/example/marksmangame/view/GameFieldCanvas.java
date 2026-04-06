@@ -11,6 +11,7 @@ public class GameFieldCanvas extends Canvas {
     }
 
     @Override
+    // Canvas will not grow inside layouts unless we explicitly say it can
     public boolean isResizable() {
         return true;
     }
@@ -36,6 +37,7 @@ public class GameFieldCanvas extends Canvas {
     }
 
     @Override
+    // Let JavaFX layout own the size and just mirror it onto the backing canvas
     public void resize(double width, double height) {
         setWidth(width);
         setHeight(height);

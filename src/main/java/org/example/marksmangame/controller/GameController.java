@@ -51,6 +51,7 @@ public class GameController implements IEvent {
     private GameAnimator animator;
 
     @FXML
+    // Wire the view once and let observer updates drive the rest
     public void initialize() {
         model.addObserver(this);
         shootingZoneController.setOnShotCallback(this::handleShot);
@@ -62,10 +63,11 @@ public class GameController implements IEvent {
     }
 
     @FXML
+    // Connect only creates transport and sends a command; the server decides everything else
     void connectToServer() {
         String playerName = playerNameField.getText() == null ? "" : playerNameField.getText().trim();
         if (playerName.isEmpty()) {
-            model.setLocalStatusMessage("\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0438\u043c\u044f \u0438\u0433\u0440\u043e\u043a\u0430.");
+            model.setLocalStatusMessage("Enter a player name");
             return;
         }
 
@@ -79,26 +81,31 @@ public class GameController implements IEvent {
     }
 
     @FXML
+    // Ready is just a command ping; the server decides if the round can actually start
     void markReady() {
         model.sendRequest(new Req(TypeMsg.READY));
     }
 
     @FXML
+    // Pause is server-owned too, so the client only asks for it
     void requestPause() {
         model.sendRequest(new Req(TypeMsg.PAUSE));
     }
 
     @FXML
+    // Clear local UI state right away, then close the socket
     void disconnectFromServer() {
         model.sendRequest(new Req(TypeMsg.DISCONNECT));
-        model.disconnectLocal("\u0412\u044b \u043e\u0442\u043a\u043b\u044e\u0447\u0438\u043b\u0438\u0441\u044c \u043e\u0442 \u0441\u0435\u0440\u0432\u0435\u0440\u0430.");
+        model.disconnectLocal("You disconnected from the server");
     }
 
     @Override
+    // Socket threads are not the FX thread, so jump back before touching controls
     public void event() {
         Platform.runLater(this::refreshUi);
     }
 
+    // Clicks come in canvas pixels, but the server expects logical field coordinates
     private void handleShot(double clickY) {
         if (!model.canShoot()) {
             return;
@@ -112,6 +119,7 @@ public class GameController implements IEvent {
         model.sendRequest(Req.shot(shotY));
     }
 
+    // Keep the buttons honest so the UI mirrors what the server currently allows
     private void refreshUi() {
         GameSnapshot snapshot = model.getSnapshot();
         PlayerState localPlayer = model.getLocalPlayerState();
@@ -125,6 +133,7 @@ public class GameController implements IEvent {
         statsPanelController.render(snapshot, model.getPlayerName(), model.getResolvedStatusMessage(), model.isConnected());
     }
 
+    // Ready makes sense only outside a live round and before the player is already ready
     private boolean isReadyActionAvailable(GameSnapshot snapshot, PlayerState localPlayer) {
         if (!model.isConnected()) {
             return false;

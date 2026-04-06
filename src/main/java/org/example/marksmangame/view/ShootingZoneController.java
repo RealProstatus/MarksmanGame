@@ -17,6 +17,7 @@ public class ShootingZoneController {
     }
 
     @FXML
+    // This view stays dumb on purpose: it only reports the click Y back to the controller
     void onMouseClicked(MouseEvent event) {
         if (onShotCallback != null) {
             onShotCallback.accept(event.getY());
