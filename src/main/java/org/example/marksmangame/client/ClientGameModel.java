@@ -1,10 +1,6 @@
 package org.example.marksmangame.client;
 
-import org.example.marksmangame.net.protocol.GamePhase;
-import org.example.marksmangame.net.protocol.GameSnapshot;
-import org.example.marksmangame.net.protocol.PlayerState;
-import org.example.marksmangame.net.protocol.Req;
-import org.example.marksmangame.net.protocol.Resp;
+import org.example.marksmangame.net.protocol.*;
 import org.example.marksmangame.observer.IEvent;
 
 import java.util.ArrayList;
@@ -19,6 +15,7 @@ public class ClientGameModel {
     private boolean connected;
     private boolean connectionPending;
     private GameClientConnection connection;
+    private List<LeaderboardEntry> lastLeaderboard;
 
     public synchronized void addObserver(IEvent observer) {
         observers.add(observer);
@@ -50,6 +47,13 @@ public class ClientGameModel {
 
     // Once a response lands, the server snapshot becomes the source of truth
     public synchronized void applyResponse(Resp response) {
+        // if leaderboard arrives, don`t change Snapshot
+        if (response.getLeaderboard() != null) {
+            this.lastLeaderboard = response.getLeaderboard();
+            event();
+            return;
+        }
+
         if (response.isAccepted()) {
             connected = true;
             connectionPending = false;
@@ -152,5 +156,12 @@ public class ClientGameModel {
     // Client is allowed to shoot only while the server says the match is live
     public synchronized boolean canShoot() {
         return connected && snapshot.getPhase() == GamePhase.RUNNING;
+    }
+
+    // Method for GameController: take and clear
+    public synchronized List<LeaderboardEntry> consumeLeaderboard() {
+        List<LeaderboardEntry> lb = lastLeaderboard;
+        lastLeaderboard = null;
+        return lb;
     }
 }

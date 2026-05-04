@@ -35,6 +35,7 @@
         <HBox spacing="14" style="-fx-padding: 14; -fx-alignment: center; -fx-background-color: #e5e7eb;">
             <Button fx:id="btnReady" text="Ready" onAction="#markReady" />
             <Button fx:id="btnPause" text="Pause" onAction="#requestPause" />
+            <Button fx:id="btnLeaderboard" text="Leaderboard" onAction="#requestLeaderboard" />
             <Button fx:id="btnDisconnect" text="Disconnect" onAction="#disconnectFromServer" />
         </HBox>
     </bottom>

@@ -2,17 +2,17 @@ package org.example.marksmangame.controller;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import org.example.marksmangame.client.BClientModel;
 import org.example.marksmangame.client.ClientGameModel;
 import org.example.marksmangame.client.GameClientConnection;
 import org.example.marksmangame.model.GameBounds;
-import org.example.marksmangame.net.protocol.GamePhase;
-import org.example.marksmangame.net.protocol.GameSnapshot;
-import org.example.marksmangame.net.protocol.PlayerState;
-import org.example.marksmangame.net.protocol.Req;
-import org.example.marksmangame.net.protocol.TypeMsg;
+import org.example.marksmangame.net.protocol.*;
 import org.example.marksmangame.observer.IEvent;
 import org.example.marksmangame.server.GameServer;
 import org.example.marksmangame.threads.GameAnimator;
@@ -21,6 +21,7 @@ import org.example.marksmangame.view.ShootingZoneController;
 import org.example.marksmangame.view.StatsPanelController;
 
 import java.io.IOException;
+import java.util.List;
 
 public class GameController implements IEvent {
     @FXML
@@ -43,6 +44,9 @@ public class GameController implements IEvent {
 
     @FXML
     private Button btnPause;
+
+    @FXML
+    private Button btnLeaderboard;
 
     @FXML
     private Button btnDisconnect;
@@ -93,6 +97,11 @@ public class GameController implements IEvent {
     }
 
     @FXML
+    void requestLeaderboard() {
+        model.sendRequest(new Req(TypeMsg.LEADERBOARD_REQUEST));
+    }
+
+    @FXML
     // Clear local UI state right away, then close the socket
     void disconnectFromServer() {
         model.sendRequest(new Req(TypeMsg.DISCONNECT));
@@ -102,7 +111,11 @@ public class GameController implements IEvent {
     @Override
     // Socket threads are not the FX thread, so jump back before touching controls
     public void event() {
-        Platform.runLater(this::refreshUi);
+        Platform.runLater(() -> {
+            List<LeaderboardEntry> lb = model.consumeLeaderboard();
+            if (lb != null) showLeaderboardPopup(lb);
+            refreshUi();
+        });
     }
 
     // Clicks come in canvas pixels, but the server expects logical field coordinates
@@ -129,6 +142,7 @@ public class GameController implements IEvent {
         btnDisconnect.setDisable(!model.isConnected() && !model.isConnectionPending());
         btnPause.setDisable(!model.isConnected() || snapshot.getPhase() != GamePhase.RUNNING);
         btnReady.setDisable(!isReadyActionAvailable(snapshot, localPlayer));
+        btnLeaderboard.setDisable(!model.isConnected());
 
         statsPanelController.render(snapshot, model.getPlayerName(), model.getResolvedStatusMessage(), model.isConnected());
     }
@@ -144,5 +158,26 @@ public class GameController implements IEvent {
         }
 
         return localPlayer == null || !localPlayer.isReady();
+    }
+
+    private void showLeaderboardPopup(List<LeaderboardEntry> lb) {
+        Stage stage = new Stage();
+        stage.setTitle("Таблица лидеров");
+
+        VBox vbox = new VBox(10);
+        vbox.setStyle("-fx-padding: 20; -fx-background-color: white;");
+        vbox.getChildren().add(new Label("Имя игрока\t| Победы"));
+        vbox.getChildren().add(new Label("-------------------------"));
+
+        for (LeaderboardEntry entry : lb) {
+            vbox.getChildren().add(new Label(entry.getName() + "\t\t| " + entry.getWins()));
+        }
+
+        stage.setScene(new Scene(vbox, 300, 400));
+
+        // Когда игрок закрывает окно, мы автоматически жмем за него "Ready" для возобновления игры
+        stage.setOnCloseRequest(e -> markReady());
+
+        stage.show();
     }
 }
