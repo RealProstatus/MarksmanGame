@@ -14,8 +14,7 @@ module org.example.marksmangame {
     requires java.sql;
     requires jakarta.persistence;
 
-    // Для сущностей БД
-    //opens org.example.marksmangame.model.db to org.hibernate.orm.core;
+    opens org.example.marksmangame.model.db to org.hibernate.orm.core;
     opens org.example.marksmangame.controller to javafx.fxml;
     opens org.example.marksmangame.view to javafx.fxml;
     opens org.example.marksmangame.net.protocol to com.google.gson;
