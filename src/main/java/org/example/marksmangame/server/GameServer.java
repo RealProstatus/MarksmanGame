@@ -45,6 +45,7 @@ public class GameServer {
             case PAUSE -> handlePause(connection);
             case SHOT -> handleShot(connection, request.getShotY());
             case DISCONNECT -> disconnectClient(connection);
+            case LEADERBOARD_REQUEST -> handleLeaderboardRequest(connection);
         }
     }
 
@@ -179,6 +180,21 @@ public class GameServer {
         }
 
         model.event();
+    }
+
+    private void handleLeaderboardRequest(ServerClientConnection connection) {
+        if (connection.getPlayerId() == null) return;
+
+        synchronized (lifecycleLock) {
+            boolean paused = model.requestPause(connection.getPlayerId());
+            if (paused) stopLogicThread();
+        }
+        model.event(); // broadcast PAUSED status
+
+        // send the leaderboard to the requesting client
+        Resp resp = new Resp();
+        resp.setLeaderboard(model.getPlayerDao().getLeaderboard());
+        connection.sendResp(resp);
     }
 
     // Round start and resume both boil down to: stop old loop, start a fresh one

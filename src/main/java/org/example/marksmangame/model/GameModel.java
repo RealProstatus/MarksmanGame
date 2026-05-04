@@ -1,6 +1,7 @@
 package org.example.marksmangame.model;
 
 import org.example.marksmangame.factory.TargetFactory;
+import org.example.marksmangame.model.db.PlayerDao;
 import org.example.marksmangame.net.protocol.ArrowState;
 import org.example.marksmangame.net.protocol.GamePhase;
 import org.example.marksmangame.net.protocol.GameSnapshot;
@@ -24,6 +25,7 @@ public class GameModel {
     private final List<Target> targets = new ArrayList<>();
     private final List<Arrow> arrows = new ArrayList<>();
     private final GameBounds fieldBounds = GameBounds.of(GameBounds.DEFAULT_WIDTH, GameBounds.DEFAULT_HEIGHT);
+    private final PlayerDao playerDao = new PlayerDao();
 
     private GamePhase phase = GamePhase.LOBBY;
     private String winnerName;
@@ -66,6 +68,7 @@ public class GameModel {
 
     // Server owns player creation so ids, names, and colors stay consistent for everyone
     public synchronized PlayerSession addPlayer(String playerName) {
+        playerDao.getOrCreatePlayer(playerName); // if new, create account
         PlayerSession player = new PlayerSession("player-" + playerSequence++, playerName, nextColorIndex());
         players.put(player.getId(), player);
         updateWaitingStatus();
@@ -125,19 +128,19 @@ public class GameModel {
 
     // Pause is cooperative: one player asks, server freezes the world for everyone
     public synchronized boolean requestPause(String playerId) {
-        if (phase != GamePhase.RUNNING) {
-            return false;
-        }
-
         PlayerSession player = players.get(playerId);
-        if (player == null) {
-            return false;
-        }
+        if (player == null) return false;
 
-        phase = GamePhase.PAUSED;
-        player.setReady(false);
-        updateWaitingStatus();
-        return true;
+        if (phase == GamePhase.RUNNING) {
+            phase = GamePhase.PAUSED;
+            player.setReady(false);
+            updateWaitingStatus();
+            return true;
+        } else if (phase == GamePhase.PAUSED) {
+            player.setReady(false); // remove the readiness from the one who also opened the table
+            updateWaitingStatus();
+        }
+        return false;
     }
 
     // Every shot is created on the server so clients cannot invent local game state
@@ -270,6 +273,7 @@ public class GameModel {
 
     // End-of-round state sticks around so clients can show the winner and queue the next match
     private void finishRound(PlayerSession winner) {
+        playerDao.addWin(winner.getName());
         phase = GamePhase.FINISHED;
         winnerName = winner.getName();
         resetReadyFlags();
@@ -345,5 +349,9 @@ public class GameModel {
         } else {
             statusMessage = progress + " Waiting to start";
         }
+    }
+
+    public PlayerDao getPlayerDao() {
+        return playerDao;
     }
 }
