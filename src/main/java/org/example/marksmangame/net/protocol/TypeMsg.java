@@ -5,5 +5,6 @@ public enum TypeMsg {
     READY,
     PAUSE,
     SHOT,
-    DISCONNECT
+    DISCONNECT,
+    LEADERBOARD_REQUEST
 }
