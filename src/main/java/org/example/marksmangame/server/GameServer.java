@@ -46,6 +46,25 @@ public class GameServer {
             case SHOT -> handleShot(connection, request.getShotY());
             case DISCONNECT -> disconnectClient(connection);
             case LEADERBOARD_REQUEST -> handleLeaderboardRequest(connection);
+            case CONNECT_SPECTATOR -> handleConnectSpectator(connection);
+            case LEADERBOARD_SPECTATOR_REQUEST -> handleLeaderboardSpectator(connection);
+        }
+    }
+
+    private void handleLeaderboardSpectator(ServerClientConnection connection) {
+        // Отправляем таблицу без постановки игры на паузу
+        Resp resp = new Resp();
+        resp.setLeaderboard(model.getPlayerDao().getLeaderboard());
+        connection.sendResp(resp);
+    }
+
+    private void handleConnectSpectator(ServerClientConnection connection) {
+        synchronized (lifecycleLock) {
+            // Подписываем зрителя, но не добавляем как игрока
+            IEvent observer = () -> connection.sendResp(Resp.accepted(model.getSnapshot()));
+            connection.setObserver(observer);
+            model.addObserver(observer);
+            connection.sendResp(Resp.accepted(model.getSnapshot()));
         }
     }
 
