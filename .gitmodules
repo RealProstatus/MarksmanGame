@@ -1,0 +1,3 @@
+[submodule "AndroidObserver"]
+	path = AndroidObserver
+	url = https://github.com/RealProstatus/MarksmanGameAndroid.git
